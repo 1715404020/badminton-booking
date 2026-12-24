@@ -423,17 +423,17 @@ async function main() {
     ok('HEAD / 返回 200 且无响应体', headRoot.status === 200 && headBody === '');
 
     // 前端内联脚本语法回归：HTTP 200 不代表页面 JS 可执行，逐个页面校验语法
-    const { spawnSync } = require('child_process');
     for (const pagePath of ['/', '/book', '/panel', '/admin']) {
       const pageRes = await fetch(BASE + pagePath);
       const pageHtml = await pageRes.text();
       const scripts = [...pageHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.trim());
       let allOk = scripts.length > 0;
       for (const scriptBody of scripts) {
-        const tmpJs = path.join(DATA_DIR, '_inline_check.js');
+        const tmpJs = path.join(DATA_DIR, `_inline_check_${Date.now()}.js`);
         fs.writeFileSync(tmpJs, scriptBody, 'utf8');
-        const chk = spawnSync(process.execPath, ['--check', tmpJs], { encoding: 'utf8' });
+        const chk = spawnSync(process.execPath, ['--check', tmpJs], { encoding: 'utf8', timeout: 5000 });
         if (chk.status !== 0) { allOk = false; console.log('    JS syntax error in ' + pagePath + ': ' + String(chk.stderr).slice(0, 200)); }
+        try { fs.unlinkSync(tmpJs); } catch (e) {}
       }
       ok(`页面 ${pagePath} 内联脚本语法通过（${scripts.length} 段）`, allOk);
     }
