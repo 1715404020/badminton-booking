@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>平台管理控制台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; padding: 20px 14px 60px; }
+  h1 { font-size: 20px; margin-bottom: 14px; }
+  .panel { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .panel h2 { font-size: 15px; margin-bottom: 10px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs button { width: auto; margin: 0; padding: 8px 14px; background: #334155; color: #e2e8f0; font-weight: 500; }
+  .tabs button.on { background: #22c55e; color: #052e16; }
+  input, select { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; font-size: 14px; width: 100%; margin-bottom: 8px; }
+  label { font-size: 12px; color: #94a3b8; display: block; margin-bottom: 3px; }
+  button { background: #22c55e; color: #052e16; border: 0; border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  button.ghost { background: #334155; color: #e2e8f0; }
+  button.danger { background: #b91c1c; color: #fff; }
+  button.small { padding: 4px 10px; font-size: 12px; width: auto; margin: 2px 4px 2px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #334155; }
+  th { color: #94a3b8; font-weight: 500; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .msg { padding: 8px 10px; border-radius: 8px; font-size: 13px; margin-top: 8px; display: none; }
+  .msg.ok { display: block; background: #14532d; color: #86efac; }
+  .msg.err { display: block; background: #450a0a; color: #fca5a5; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #64748b; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>🏸 平台管理控制台（管理员）</h1>
+
+<div class="panel" id="loginPanel">
+  <h2>管理员登录</h2>
+  <label>账号</label><input id="lu" placeholder="管理员账号">
+  <label>密码</label><input id="lp" type="password" placeholder="密码">
+  <button id="loginBtn">登录</button>
+  <div class="msg" id="loginMsg"></div>
+</div>
+
+<div id="main" style="display:none">
+  <div class="tabs">
+    <button class="on" data-tab="venues">🏬 场馆列表</button>
+    <button data-tab="create">➕ 新建场馆</button>
+    <button data-tab="orders">📋 订单抽查</button>
+    <button data-tab="passwd">🔑 改密</button>
+  </div>
+
+  <div class="panel" id="tab-passwd" style="display:none">
+    <h2>修改管理员密码</h2>
+    <div class="grid">
+      <div><label>原密码</label><input id="pwOld" type="password"></div>
+      <div><label>新密码（至少 6 位）</label><input id="pwNew" type="password"></div>
+    </div>
+    <button id="pwBtn">修改密码</button>
+    <div class="msg" id="pwMsg"></div>
+  </div>
+
+  <div class="panel" id="tab-venues">
+    <h2>场馆列表 <button class="ghost small" id="refreshVenues">刷新</button></h2>
+    <div style="overflow-x:auto"><table id="venueTable"><thead><tr><th>ID</th><th>场馆名称</th><th>登录账号</th><th>场地</th><th>预订单</th><th>创建时间</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="panel" id="tab-create" style="display:none">
+    <h2>新建场馆（自动生成场馆 ID 与登录账号）</h2>
+    <div class="grid">
+      <div><label>场馆名称 *</label><input id="nName" placeholder="如 飞羽羽毛球馆"></div>
+      <div><label>登录账号 *</label><input id="nUser" placeholder="场馆登录用户名"></div>
+      <div><label>登录密码 *（至少 6 位）</label><input id="nPass" type="password" placeholder="场馆初始密码"></div>
+    </div>
+    <button id="createBtn">创建场馆</button>
+    <div class="msg" id="createMsg"></div>
+    <p style="font-size:12px;color:#64748b;margin-top:10px">创建后请把账号密码转交场馆老板本人，提醒其登录 /panel 后立即改密（面板提供改密入口）。</p>
+  </div>
+
+  <div class="panel" id="tab-orders" style="display:none">
+    <h2>订单抽查（选场馆查看其预订单）</h2>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <select id="ovSelect" style="flex:1;margin:0"></select>
+      <button class="ghost" id="loadOvOrders">查看</button>
+    </div>
+    <div style="overflow-x:auto"><table id="ovTable"><thead><tr><th>日期/时段</th><th>场地</th><th>顾客</th><th>手机</th><th>金额</th><th>状态</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <button class="ghost" id="logoutBtn" style="margin-top:6px">退出登录</button>
+</div>
+
+<script>
+var token = localStorage.getItem('bb_token') || '';
+var me = null;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function api(method, p, body){
+  return fetch(p, {method:method, headers:{'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{})}, body: body?JSON.stringify(body):undefined})
+    .then(function(r){return r.json().then(function(d){return {status:r.status, d:d};});});
+}
+function show(id, text, ok){var m=document.getElementById(id); m.className='msg '+(ok?'ok':'err'); m.textContent=text;}
+function fmtTime(ts){ if(!ts) return '-'; var d=new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+
+document.getElementById('loginBtn').addEventListener('click', function(){
+  api('POST','/api/login',{username:document.getElementById('lu').value.trim(), password:document.getElementById('lp').value})
+    .then(function(res){
+      if(res.status===200 && res.d.role==='admin'){ token=res.d.token; localStorage.setItem('bb_token', token); me=res.d; enter(); }
+      else show('loginMsg', (res.d && res.d.error) || '该账号不是管理员，请用管理员账号登录', false);
+    });
+});
+document.getElementById('logoutBtn').addEventListener('click', function(){
+  api('POST','/api/logout').finally(function(){ localStorage.removeItem('bb_token'); token=''; location.reload(); });
+});
+
+document.querySelectorAll('.tabs button').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('.tabs button').forEach(function(x){x.classList.remove('on');});
+    b.classList.add('on');
+    ['venues','create','orders','passwd'].forEach(function(t){document.getElementById('tab-'+t).style.display = t===b.dataset.tab?'block':'none';});
+    if(b.dataset.tab==='venues') loadVenues();
+    if(b.dataset.tab==='orders') loadVenueOptions();
+  });
+});
+
+function enter(){
+  document.getElementById('loginPanel').style.display='none';
+  document.getElementById('main').style.display='block';
+  loadVenues();
+}
+
+function loadVenues(){
+  api('GET','/api/tenants').then(function(res){
+    if(res.status!==200){ if(res.status===401){localStorage.removeItem('bb_token'); location.reload();} return; }
+    var tb = document.querySelector('#venueTable tbody');
+    tb.innerHTML = res.d.tenants.map(function(t){
+      var del = t.id==='default' ? '<span style="color:#64748b;font-size:12px">演示场馆不可删</span>' : '<button class="small danger" onclick="delVenue(\''+t.id+'\',\''+esc(t.name)+'\')">删除</button>';
+      return '<tr><td class="mono">'+t.id+'</td><td>'+esc(t.name)+'</td><td>'+esc(t.username)+'</td><td>'+t.courts+'</td><td>'+t.bookings+'</td><td>'+fmtTime(t.createdAt)+'</td><td>'+del+'</td></tr>';
+    }).join('') || '<tr><td colspan="7" style="color:#94a3b8">还没有场馆，去「新建场馆」开一个</td></tr>';
+  });
+}
+window.delVenue = function(id, name){
+  if(!confirm('确定删除场馆「'+name+'」？其场地、设置、预订单数据将一并删除，且不可恢复。')) return;
+  api('DELETE','/api/tenants/'+encodeURIComponent(id)).then(function(res){
+    if(res.status===200) loadVenues(); else alert(res.d.error||'删除失败');
+  });
+};
+document.getElementById('refreshVenues').addEventListener('click', loadVenues);
+
+document.getElementById('createBtn').addEventListener('click', function(){
+  var name=document.getElementById('nName').value.trim();
+  var user=document.getElementById('nUser').value.trim();
+  var pass=document.getElementById('nPass').value;
+  if(!name || !user) { show('createMsg','场馆名称和登录账号不能为空', false); return; }
+  if(pass.length < 6) { show('createMsg','密码至少 6 位', false); return; }
+  api('POST','/api/tenants',{name:name, username:user, password:pass}).then(function(res){
+    if(res.status===200){
+      show('createMsg','✅ 创建成功：账号 '+esc(res.d.tenant.username)+' / 密码 '+esc(res.d.tenant.password)+'，场馆 ID '+res.d.tenant.id, true);
+      document.getElementById('nName').value=''; document.getElementById('nUser').value=''; document.getElementById('nPass').value='';
+      loadVenues();
+    } else show('createMsg', res.d.error||'创建失败', false);
+  });
+});
+
+function loadVenueOptions(){
+  api('GET','/api/tenants').then(function(res){
+    if(res.status!==200) return;
+    var sel = document.getElementById('ovSelect');
+    var cur = sel.value;
+    sel.innerHTML = res.d.tenants.map(function(t){return '<option value="'+t.id+'">'+esc(t.name)+'（'+esc(t.username)+'）</option>';}).join('');
+    if(cur) sel.value = cur;
+    if(res.d.tenants.length) loadOvOrders();
+  });
+}
+function loadOvOrders(){
+  var vid = document.getElementById('ovSelect').value;
+  if(!vid) return;
+  api('GET','/api/bookings?venue='+encodeURIComponent(vid)).then(function(res){
+    if(res.status!==200){ alert(res.d.error||'加载失败'); return; }
+    var tb = document.querySelector('#ovTable tbody');
+    tb.innerHTML = res.d.bookings.slice(0, 200).map(function(b){
+      var stTxt = {pending:'待到店',confirmed:'已确认',checked_in:'已到店',cancelled:'已取消'}[b.status]||b.status;
+      return '<tr><td>'+b.date+'<br>'+b.label+'</td><td>'+esc(b.courtName)+'</td><td>'+esc(b.name)+'</td><td>'+b.phone+'</td><td>¥'+b.price+'</td><td>'+stTxt+'</td></tr>';
+    }).join('') || '<tr><td colspan="6" style="color:#94a3b8">该场馆暂无预订单</td></tr>';
+  });
+}
+document.getElementById('loadOvOrders').addEventListener('click', loadOvOrders);
+document.getElementById('ovSelect').addEventListener('change', loadOvOrders);
+
+document.getElementById('pwBtn').addEventListener('click', function(){
+  var oldP = document.getElementById('pwOld').value, newP = document.getElementById('pwNew').value;
+  if(!newP || newP.length < 6){ show('pwMsg','新密码至少 6 位', false); return; }
+  api('POST','/api/password',{oldPassword:oldP, newPassword:newP}).then(function(res){
+    if(res.status===200){
+      show('pwMsg','✅ 已修改，下次登录用新密码', true);
+      document.getElementById('pwOld').value=''; document.getElementById('pwNew').value='';
+    } else show('pwMsg', res.d.error||'修改失败', false);
+  });
+});
+
+if(token){
+  api('GET','/api/me').then(function(res){
+    if(res.status===200 && res.d.role==='admin'){ me=res.d; enter(); }
+    else { localStorage.removeItem('bb_token'); token=''; }
+  });
+}
+</script>
+</body>
+</html>

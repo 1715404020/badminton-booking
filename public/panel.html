@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>场馆管理面板</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; padding: 20px 14px 60px; }
+  h1 { font-size: 20px; margin-bottom: 14px; }
+  .panel { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .panel h2 { font-size: 15px; margin-bottom: 10px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs button { width: auto; margin: 0; padding: 8px 14px; background: #334155; color: #e2e8f0; font-weight: 500; }
+  .tabs button.on { background: #22c55e; color: #052e16; }
+  input, select { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; font-size: 14px; width: 100%; margin-bottom: 8px; }
+  label { font-size: 12px; color: #94a3b8; display: block; margin-bottom: 3px; }
+  button { background: #22c55e; color: #052e16; border: 0; border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  button.ghost { background: #334155; color: #e2e8f0; }
+  button.danger { background: #b91c1c; color: #fff; }
+  button.small { padding: 4px 10px; font-size: 12px; width: auto; margin: 2px 4px 2px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #334155; }
+  th { color: #94a3b8; font-weight: 500; }
+  .st { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #334155; }
+  .st.confirmed, .st.checked_in { background: #14532d; color: #86efac; }
+  .st.cancelled { background: #450a0a; color: #fca5a5; }
+  .st.expired { background: #1e293b; color: #64748b; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .msg { padding: 8px 10px; border-radius: 8px; font-size: 13px; margin-top: 8px; display: none; }
+  .msg.ok { display: block; background: #14532d; color: #86efac; }
+  .msg.err { display: block; background: #450a0a; color: #fca5a5; }
+  .stat { display: inline-block; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; margin: 0 8px 8px 0; font-size: 13px; }
+  .stat b { color: #4ade80; font-size: 16px; }
+</style>
+</head>
+<body>
+<h1>🏸 场馆管理面板</h1>
+
+<div class="panel" id="loginPanel">
+  <h2>登录</h2>
+  <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#94a3b8;line-height:1.7">
+    <b style="color:#4ade80">演示账号</b>（点此一键填入）<br>
+    <span style="color:#86efac;cursor:pointer" onclick="fillDemo('feiyu','feiyu123')">飞羽羽毛球馆：feiyu / feiyu123</span><br>
+    <span style="color:#86efac;cursor:pointer" onclick="fillDemo('yulin','yulin123')">羽林羽毛球馆：yulin / yulin123</span>
+    <div style="margin-top:6px;font-size:11px;color:#64748b">登录后可看今日到店看板、订单流转、场地管理与时段热度</div>
+  </div>
+  <label>账号</label><input id="lu" placeholder="场馆账号">
+  <label>密码</label><input id="lp" type="password" placeholder="密码">
+  <button id="loginBtn">登录</button>
+  <div class="msg" id="loginMsg"></div>
+</div>
+
+<div id="main" style="display:none">
+  <div class="tabs">
+    <button class="on" data-tab="orders">📋 预订单</button>
+    <button data-tab="today">🌅 今日看板</button>
+    <button data-tab="courts">🏟️ 场地</button>
+    <button data-tab="settings">⚙️ 营业设置</button>
+    <button data-tab="stats">📊 数据</button>
+    <button data-tab="passwd">🔑 改密</button>
+  </div>
+
+  <div class="panel" id="tab-today" style="display:none">
+    <h2>今日到店安排 <button class="ghost small" id="refreshToday">刷新</button></h2>
+    <div id="todayBox"></div>
+  </div>
+
+  <div class="panel" id="tab-orders">
+    <h2>预订单 <input type="date" id="fdate" style="width:150px;display:inline-block;margin-left:8px">
+      <select id="fstatus" style="padding:8px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;margin-left:6px;">
+        <option value="">全部状态</option>
+        <option value="pending">待到店</option>
+        <option value="confirmed">已确认</option>
+        <option value="checked_in">已到店</option>
+        <option value="cancelled">已取消</option>
+        <option value="expired">已过期</option>
+      </select>
+      <button class="ghost small" id="refreshOrders">刷新</button>
+      <button class="small" id="exportCsv" style="margin-left:6px">导出 CSV 对账</button>
+    </h2>
+    <div style="overflow-x:auto"><table id="ordersTable"><thead><tr><th>日期/时段</th><th>场地</th><th>顾客</th><th>手机</th><th>金额</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="panel" id="tab-courts" style="display:none">
+    <h2>场地管理</h2>
+    <div style="display:flex;gap:8px;margin-bottom:10px"><input id="newCourt" placeholder="新场地名称，如 3号场" style="flex:1;margin:0"><button id="addCourt">添加</button></div>
+    <div id="courtList"></div>
+  </div>
+
+  <div class="panel" id="tab-settings" style="display:none">
+    <h2>营业设置</h2>
+    <label>场馆名称</label><input id="sName">
+    <label>地址</label><input id="sAddr">
+    <label>联系电话</label><input id="sPhone">
+    <div class="grid">
+      <div><label>开店时间（小时，0-24）</label><input id="sOpen" type="number" min="0" max="24"></div>
+      <div><label>闭店时间（小时，0-24）</label><input id="sClose" type="number" min="0" max="24"></div>
+      <div><label>每时段分钟数</label><input id="sSlot" type="number" min="15" max="240" step="15"></div>
+      <div><label>每时段价格（元，到店支付）</label><input id="sPrice" type="number" min="0"></div>
+    </div>
+    <button id="saveSettings">保存设置</button>
+    <div class="msg" id="setMsg"></div>
+  </div>
+
+  <div class="panel" id="tab-stats" style="display:none">
+    <h2>今日数据</h2>
+    <div id="statsBox"></div>
+    <h2 style="margin-top:16px">时段热度 <input type="date" id="udate" style="width:150px;display:inline-block;margin-left:8px"><button class="ghost small" id="refreshUsage">查看</button></h2>
+    <div id="usageBox"><p style="color:#94a3b8;font-size:13px">选个日期，看每个时段的场地订出率——空的时段就是该做促销的时候</p></div>
+  </div>
+
+  <div class="panel" id="tab-passwd" style="display:none">
+    <h2>修改密码</h2>
+    <div class="grid">
+      <div><label>原密码</label><input id="pwOld" type="password"></div>
+      <div><label>新密码（至少 6 位）</label><input id="pwNew" type="password"></div>
+    </div>
+    <button id="pwBtn">修改密码</button>
+    <div class="msg" id="pwMsg"></div>
+  </div>
+
+  <button class="ghost" id="logoutBtn" style="margin-top:6px">退出登录</button>
+</div>
+
+<script>
+var token = localStorage.getItem('bb_token') || '';
+var me = null;
+window.fillDemo = function(u, p){
+  document.getElementById('lu').value = u;
+  document.getElementById('lp').value = p;
+  document.getElementById('loginBtn').click();
+};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function api(method, p, body){
+  return fetch(p, {method:method, headers:{'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{})}, body: body?JSON.stringify(body):undefined})
+    .then(function(r){return r.json().then(function(d){return {status:r.status, d:d};});});
+}
+function show(id, text, ok){var m=document.getElementById(id); m.className='msg '+(ok?'ok':'err'); m.textContent=text;}
+
+document.getElementById('loginBtn').addEventListener('click', function(){
+  api('POST','/api/login',{username:document.getElementById('lu').value.trim(), password:document.getElementById('lp').value})
+    .then(function(res){
+      if(res.status===200){ token=res.d.token; localStorage.setItem('bb_token', token); me=res.d; enter(); }
+      else show('loginMsg', res.d.error||'登录失败', false);
+    });
+});
+document.getElementById('logoutBtn').addEventListener('click', function(){
+  api('POST','/api/logout').finally(function(){ localStorage.removeItem('bb_token'); token=''; location.reload(); });
+});
+
+document.querySelectorAll('.tabs button').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('.tabs button').forEach(function(x){x.classList.remove('on');});
+    b.classList.add('on');
+    ['orders','today','courts','settings','stats','passwd'].forEach(function(t){document.getElementById('tab-'+t).style.display = t===b.dataset.tab?'block':'none';});
+    if(b.dataset.tab==='orders') loadOrders();
+    if(b.dataset.tab==='today') loadToday();
+    if(b.dataset.tab==='courts') loadCourts();
+    if(b.dataset.tab==='settings') loadSettings();
+    if(b.dataset.tab==='stats'){ loadStats(); loadUsage(); }
+  });
+});
+
+function enter(){
+  document.getElementById('loginPanel').style.display='none';
+  document.getElementById('main').style.display='block';
+  loadOrders();
+}
+
+function loadOrders(){
+  var params = [];
+  if (document.getElementById('fdate').value) params.push('date='+encodeURIComponent(document.getElementById('fdate').value));
+  if (document.getElementById('fstatus').value) params.push('status='+encodeURIComponent(document.getElementById('fstatus').value));
+  var q = params.length ? '?'+params.join('&') : '';
+  api('GET','/api/bookings'+q).then(function(res){
+    if(res.status!==200){return;}
+    var tb = document.querySelector('#ordersTable tbody');
+    tb.innerHTML = res.d.bookings.map(function(b){
+      var stTxt = {pending:'待到店',confirmed:'已确认',checked_in:'已到店',cancelled:'已取消',expired:'已过期'}[b.status]||b.status;
+      var ops = '';
+      if(b.status==='pending') ops += '<button class="small" onclick="setStatus(\''+b.id+'\',\'confirmed\')">确认</button><button class="small danger" onclick="setStatus(\''+b.id+'\',\'cancelled\')">取消</button>';
+      if(b.status==='confirmed') ops += '<button class="small" onclick="setStatus(\''+b.id+'\',\'checked_in\')">到店签到</button><button class="small danger" onclick="setStatus(\''+b.id+'\',\'cancelled\')">取消</button>';
+      return '<tr><td>'+b.date+'<br>'+b.label+'</td><td>'+esc(b.courtName)+'</td><td>'+esc(b.name)+'</td><td><a href="tel:'+b.phone+'" style="color:#4ade80;text-decoration:none">'+b.phone+'</a></td><td>¥'+b.price+'</td><td><span class="st '+b.status+'">'+stTxt+'</span></td><td>'+ops+'</td></tr>';
+    }).join('') || '<tr><td colspan="7" style="color:#94a3b8">暂无预订单</td></tr>';
+  });
+}
+
+document.getElementById('exportCsv').addEventListener('click', function(){
+  var params = [];
+  var d = document.getElementById('fdate').value;
+  if (d) { params.push('from='+encodeURIComponent(d)); params.push('to='+encodeURIComponent(d)); }
+  var p = params.length ? '?'+params.join('&') : '';
+  fetch('/api/bookings/export.csv'+p, {headers: {Authorization: 'Bearer '+token}})
+    .then(function(r){ if(!r.ok) return r.json().then(function(d){throw new Error(d.error||'导出失败');}); return r.blob(); })
+    .then(function(blob){
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'bookings-'+(d||'all')+'.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){URL.revokeObjectURL(url);}, 2000);
+    })
+    .catch(function(e){ alert(e.message || '导出失败'); });
+});
+window.setStatus = function(id, st){
+  api('POST','/api/bookings/'+encodeURIComponent(id)+'/status',{status:st}).then(function(res){
+    if(res.status===200){ loadOrders(); loadToday(); } else alert(res.d.error||'操作失败');
+  });
+};
+document.getElementById('refreshOrders').addEventListener('click', loadOrders);
+document.getElementById('fdate').addEventListener('change', loadOrders);
+document.getElementById('fstatus').addEventListener('change', loadOrders);
+
+function loadToday(){
+  var t = new Date(), pad = function(n){return String(n).padStart(2,'0');};
+  var today = t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
+  api('GET','/api/bookings?date='+today).then(function(res){
+    if(res.status!==200) return;
+    var list = (res.d.bookings||[]).filter(function(b){return b.status!=='cancelled' && b.status!=='expired';});
+    list.sort(function(a,b){return a.slotIndex-b.slotIndex || (a.courtName<b.courtName?-1:1);});
+    var revenue = list.filter(function(b){return b.status==='confirmed'||b.status==='checked_in';}).reduce(function(s,b){return s+(b.price||0);},0);
+    var stMap = {pending:'待到店',confirmed:'已确认',checked_in:'已到店'};
+    var rows = list.map(function(b){
+      var ops = '';
+      if(b.status==='pending') ops += '<button class="small" onclick="setStatus(\''+b.id+'\',\'confirmed\')">确认</button><button class="small danger" onclick="setStatus(\''+b.id+'\',\'cancelled\')">取消</button>';
+      if(b.status==='confirmed') ops += '<button class="small" onclick="setStatus(\''+b.id+'\',\'checked_in\')">到店签到</button>';
+      return '<tr><td>'+b.label+'</td><td>'+esc(b.courtName)+'</td><td>'+esc(b.name)+'</td><td><a href="tel:'+b.phone+'" style="color:#4ade80;text-decoration:none">'+b.phone+'</a></td><td><span class="st '+b.status+'">'+(stMap[b.status]||b.status)+'</span></td><td>'+ops+'</td></tr>';
+    }).join('');
+    document.getElementById('todayBox').innerHTML =
+      '<span class="stat">今日有效预约 <b>'+list.length+'</b></span>'
+      +'<span class="stat">预计应收（到店收） <b>¥'+revenue+'</b></span>'
+      +'<div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>时段</th><th>场地</th><th>顾客</th><th>手机（点击拨打）</th><th>状态</th><th>操作</th></tr></thead><tbody>'
+      +(rows || '<tr><td colspan="6" style="color:#94a3b8">今天暂无预约</td></tr>')
+      +'</tbody></table></div>';
+  });
+}
+document.getElementById('refreshToday').addEventListener('click', loadToday);
+
+document.getElementById('pwBtn').addEventListener('click', function(){
+  var oldP = document.getElementById('pwOld').value, newP = document.getElementById('pwNew').value;
+  if(!newP || newP.length < 6){ show('pwMsg','新密码至少 6 位', false); return; }
+  api('POST','/api/password',{oldPassword:oldP, newPassword:newP}).then(function(res){
+    if(res.status===200){
+      show('pwMsg','✅ 已修改，下次登录用新密码', true);
+      document.getElementById('pwOld').value=''; document.getElementById('pwNew').value='';
+    } else show('pwMsg', res.d.error||'修改失败', false);
+  });
+});
+
+function loadUsage(){
+  var d = document.getElementById('udate').value;
+  if(!d){ var t=new Date(), p2=function(n){return String(n).padStart(2,'0');}; d = t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate()); document.getElementById('udate').value = d; }
+  api('GET','/api/stats/slots?date='+encodeURIComponent(d)).then(function(res){
+    if(res.status!==200){ document.getElementById('usageBox').innerHTML='<p style="color:#fca5a5;font-size:13px">'+(res.d.error||'加载失败')+'</p>'; return; }
+    var rows = (res.d.slots||[]).map(function(s){
+      var color = s.rate >= 80 ? '#22c55e' : (s.rate >= 40 ? '#eab308' : '#475569');
+      return '<div style="display:flex;align-items:center;gap:8px;margin:5px 0">'
+        +'<span style="width:96px;font-size:12px;color:#94a3b8;flex-shrink:0">'+s.label+'</span>'
+        +'<div style="flex:1;background:#0f172a;border-radius:6px;height:16px;overflow:hidden"><div style="width:'+s.rate+'%;height:100%;background:'+color+'"></div></div>'
+        +'<span style="width:86px;font-size:12px;color:#94a3b8;flex-shrink:0;text-align:right">'+s.booked+'/'+s.total+'（'+s.rate+'%）</span>'
+        +'</div>';
+    }).join('');
+    document.getElementById('usageBox').innerHTML = rows
+      ? '<div style="margin-top:8px">'+rows+'</div><p style="font-size:11px;color:#64748b;margin-top:6px">绿 ≥80% ｜ 黄 40–79% ｜ 灰 &lt;40%（空场多）</p>'
+      : '<p style="color:#94a3b8;font-size:13px">该日无可统计时段</p>';
+  });
+}
+document.getElementById('refreshUsage').addEventListener('click', loadUsage);
+document.getElementById('udate').addEventListener('change', loadUsage);
+
+function loadCourts(){
+  api('GET','/api/courts').then(function(res){
+    if(res.status!==200) return;
+    document.getElementById('courtList').innerHTML = res.d.courts.map(function(c){
+      return '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding:8px 0"><span>'+esc(c.name)+'</span><button class="small danger" onclick="delCourt(\''+c.id+'\')">删除</button></div>';
+    }).join('') || '<p style="color:#94a3b8;font-size:13px">还没有场地，先添加一个</p>';
+  });
+}
+window.delCourt = function(id){
+  if(!confirm('确定删除该场地？')) return;
+  api('DELETE','/api/courts/'+encodeURIComponent(id)).then(function(res){
+    if(res.status===200) loadCourts(); else alert(res.d.error||'删除失败');
+  });
+};
+document.getElementById('addCourt').addEventListener('click', function(){
+  var name = document.getElementById('newCourt').value.trim();
+  if(!name) return;
+  api('POST','/api/courts',{name:name}).then(function(res){
+    if(res.status===200){ document.getElementById('newCourt').value=''; loadCourts(); }
+    else alert(res.d.error||'添加失败');
+  });
+});
+
+function loadSettings(){
+  api('GET','/api/settings').then(function(res){
+    if(res.status!==200) return;
+    var s = res.d.settings;
+    document.getElementById('sName').value = s.venueName||'';
+    document.getElementById('sAddr').value = s.address||'';
+    document.getElementById('sPhone').value = s.phone||'';
+    document.getElementById('sOpen').value = s.openHour;
+    document.getElementById('sClose').value = s.closeHour;
+    document.getElementById('sSlot').value = s.slotMinutes;
+    document.getElementById('sPrice').value = s.pricePerSlot;
+  });
+}
+document.getElementById('saveSettings').addEventListener('click', function(){
+  api('PUT','/api/settings',{
+    venueName:document.getElementById('sName').value, address:document.getElementById('sAddr').value, phone:document.getElementById('sPhone').value,
+    openHour:+document.getElementById('sOpen').value, closeHour:+document.getElementById('sClose').value,
+    slotMinutes:+document.getElementById('sSlot').value, pricePerSlot:+document.getElementById('sPrice').value
+  }).then(function(res){
+    if(res.status===200) show('setMsg','已保存',true); else show('setMsg',res.d.error||'保存失败',false);
+  });
+});
+
+function loadStats(){
+  api('GET','/api/stats').then(function(res){
+    if(res.status!==200) return;
+    var s = res.d;
+    document.getElementById('statsBox').innerHTML =
+      '<span class="stat">场地 <b>'+s.courts+'</b></span>'
+      +'<span class="stat">今日预约 <b>'+s.todayCount+'</b></span>'
+      +'<span class="stat">待到店 <b>'+s.pending+'</b></span>'
+      +'<span class="stat">已确认 <b>'+s.confirmed+'</b></span>'
+      +'<span class="stat">已到店 <b>'+s.checkedIn+'</b></span>'
+      +'<span class="stat">已取消 <b>'+s.cancelled+'</b></span>'
+      +'<span class="stat">已过期 <b>'+(s.expired||0)+'</b></span>'
+      +'<span class="stat">今日应收（到店收） <b>¥'+s.todayRevenue+'</b></span>';
+  });
+}
+
+// 启动时若已有 token，直接进面板
+if(token){
+  api('GET','/api/me').then(function(res){
+    if(res.status===200){ me=res.d; enter(); }
+    else { localStorage.removeItem('bb_token'); token=''; }
+  });
+}
+</script>
+</body>
+</html>

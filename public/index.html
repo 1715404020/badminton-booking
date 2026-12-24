@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>羽毛球场馆预约 · 在线选场，到店支付</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; padding: 28px 16px 60px; }
+  .hero { text-align: center; margin-bottom: 22px; }
+  .hero h1 { font-size: 26px; margin-bottom: 8px; }
+  .hero .sub { color: #94a3b8; font-size: 14px; margin-bottom: 14px; }
+  .pills { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .pill { font-size: 12px; color: #86efac; background: #14532d; border-radius: 999px; padding: 5px 12px; }
+  #tip { color: #94a3b8; font-size: 14px; margin-bottom: 14px; }
+  .card { display: block; text-decoration: none; color: #e2e8f0; background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 18px; margin-bottom: 14px; transition: border-color .15s, transform .15s; }
+  .card:hover { border-color: #22c55e; transform: translateY(-2px); }
+  .card .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .name { font-size: 18px; font-weight: 700; }
+  .price { flex-shrink: 0; color: #4ade80; font-weight: 700; font-size: 15px; background: #052e16; border-radius: 8px; padding: 4px 10px; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .badge { font-size: 12px; color: #cbd5e1; background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 3px 8px; }
+  .meta { color: #94a3b8; font-size: 13px; margin-top: 4px; line-height: 1.6; }
+  .meta b { color: #e2e8f0; font-weight: 600; }
+  .go { margin-top: 10px; font-size: 13px; color: #4ade80; font-weight: 600; }
+  footer { margin-top: 28px; text-align: center; color: #64748b; font-size: 12px; line-height: 1.8; }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <h1>🏸 羽毛球场馆预约</h1>
+    <p class="sub">选场馆，锁时段，到店支付</p>
+    <div class="pills">
+      <span class="pill">✓ 在线选场</span>
+      <span class="pill">✓ 自动防撞场</span>
+      <span class="pill">✓ 到店支付，不收线上费用</span>
+    </div>
+  </div>
+  <p id="tip">正在加载场馆…</p>
+  <div id="venues"></div>
+  <footer>预约成功后凭订单凭证到店 · 如需取消可在预订页用手机号自助取消<br>场馆入驻 / 合作请联系平台方</footer>
+<script>
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]);}
+fetch('/api/venues').then(r=>r.json()).then(data=>{
+  var el=document.getElementById('venues');
+  if(!data.venues||!data.venues.length){document.getElementById('tip').textContent='暂无入驻场馆';return;}
+  document.getElementById('tip').textContent='共 '+data.venues.length+' 家场馆，点击进入预订：';
+  el.innerHTML=data.venues.map(function(v){
+    return '<a class="card" href="/book?venue='+encodeURIComponent(v.id)+'">'
+      +'<div class="top"><span class="name">'+esc(v.name)+'</span><span class="price">¥'+v.pricePerSlot+' / 时段</span></div>'
+      +'<div class="badges">'
+      +'<span class="badge">🏟️ '+v.courtCount+' 片场地</span>'
+      +'<span class="badge">🕘 '+v.openHour+':00 – '+v.closeHour+':00</span>'
+      +'<span class="badge">⏱️ 每 '+v.slotMinutes+' 分钟一时段</span>'
+      +'</div>'
+      +(v.address?'<div class="meta">📍 '+esc(v.address)+'</div>':'')
+      +(v.phone?'<div class="meta">📞 <b>'+esc(v.phone)+'</b>（可电话咨询）</div>':'')
+      +'<div class="go">进入预订 →</div>'
+      +'</a>';
+  }).join('');
+}).catch(function(){document.getElementById('tip').textContent='加载失败，请刷新重试';});
+</script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>预订场地</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; padding: 20px 14px 60px; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  .sub { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
+  .row { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  label { font-size: 13px; color: #94a3b8; display: block; margin-bottom: 4px; }
+  select, input { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 9px 10px; font-size: 15px; width: 100%; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; margin: 10px 0 18px; }
+  .slot { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 10px 6px; text-align: center; font-size: 13px; cursor: pointer; user-select: none; }
+  .slot small { display: block; color: #4ade80; margin-top: 3px; }
+  .slot.booked { opacity: .35; cursor: not-allowed; text-decoration: line-through; }
+  .slot.booked small { color: #64748b; text-decoration: none; }
+  .slot.expired { opacity: .3; cursor: not-allowed; }
+  .slot.expired small { color: #64748b; }
+  .slot.sel { border-color: #22c55e; background: #14532d; }
+  .panel { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 18px; }
+  .panel h2 { font-size: 15px; margin-bottom: 10px; }
+  button { background: #22c55e; color: #052e16; border: 0; border-radius: 8px; padding: 11px 18px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 10px; }
+  button.ghost { background: #334155; color: #e2e8f0; }
+  .msg { padding: 10px 12px; border-radius: 8px; font-size: 14px; margin-top: 10px; display: none; }
+  .msg.ok { display: block; background: #14532d; color: #86efac; }
+  .msg.err { display: block; background: #450a0a; color: #fca5a5; }
+  .order { border-top: 1px solid #334155; padding: 10px 0; font-size: 14px; }
+  .order .st { float: right; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #334155; }
+  .order .st.confirmed, .order .st.checked_in { background: #14532d; color: #86efac; }
+  .order .st.cancelled { background: #450a0a; color: #fca5a5; }
+  a.back { color: #4ade80; font-size: 13px; text-decoration: none; display: inline-block; margin-bottom: 12px; }
+  .voucher { display: none; background: #14532d; border: 2px solid #22c55e; border-radius: 14px; padding: 18px 16px; margin-top: 12px; }
+  .voucher .v-venue { font-size: 15px; color: #86efac; margin-bottom: 6px; }
+  .voucher .v-main { font-size: 26px; font-weight: 700; color: #fff; line-height: 1.4; }
+  .voucher .v-court { font-size: 18px; font-weight: 600; color: #bbf7d0; margin-top: 2px; }
+  .voucher .v-meta { font-size: 13px; color: #86efac; margin-top: 10px; line-height: 1.8; border-top: 1px dashed #22c55e; padding-top: 10px; }
+  .voucher .v-id { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #4ade80; }
+  .voucher .v-tip { margin-top: 10px; font-size: 13px; color: #fff; background: rgba(0,0,0,.25); border-radius: 8px; padding: 8px 10px; }
+</style>
+</head>
+<body>
+  <a class="back" href="/">← 返回场馆列表</a>
+  <h1 id="vname">加载中…</h1>
+  <p class="sub" id="vsub"></p>
+
+  <div class="panel">
+    <h2>1. 选择日期和场地</h2>
+    <div class="row">
+      <div style="flex:1;min-width:140px"><label>日期</label><input type="date" id="date"></div>
+      <div style="flex:1;min-width:140px"><label>场地</label><select id="court"></select></div>
+    </div>
+    <div class="slots" id="slots"></div>
+  </div>
+
+  <div class="panel" id="formPanel" style="display:none">
+    <h2>2. 填写联系方式（到店支付）</h2>
+    <div id="slotInfo" style="font-size:14px;color:#4ade80;margin-bottom:8px"></div>
+    <label>姓名</label><input id="name" placeholder="您的姓名" style="margin-bottom:10px">
+    <label>手机号</label><input id="phone" placeholder="11 位手机号" maxlength="11" inputmode="numeric">
+    <button id="bookBtn">确认预订</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="voucher" id="voucher"></div>
+
+  <div class="panel">
+    <h2>我的预约</h2>
+    <label>手机号</label><input id="qphone" placeholder="输入下单手机号查询" maxlength="11" inputmode="numeric">
+    <button class="ghost" id="qbtn">查询我的预约</button>
+    <div id="orders"></div>
+  </div>
+
+<script>
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+var venueId = new URLSearchParams(location.search).get('venue') || '';
+var venue = null, courts = [], slots = [], selected = null;
+var today = new Date();
+var pad = function(n){return String(n).padStart(2,'0');};
+var todayStr = today.getFullYear()+'-'+pad(today.getMonth()+1)+'-'+pad(today.getDate());
+document.getElementById('date').value = todayStr;
+document.getElementById('date').min = todayStr;
+
+function showMsg(text, ok){
+  var m = document.getElementById('msg');
+  m.className = 'msg ' + (ok ? 'ok' : 'err');
+  m.textContent = text;
+}
+
+function renderVoucher(b, vname){
+  var v = document.getElementById('voucher');
+  v.style.display = 'block';
+  v.innerHTML = '<div class="v-venue">🏸 ' + esc(vname || '') + ' · 预约凭证</div>'
+    + '<div class="v-main">' + esc(b.date) + '<br>' + esc(b.label) + '</div>'
+    + '<div class="v-court">' + esc(b.courtName) + '</div>'
+    + '<div class="v-meta">姓名：' + esc(b.name) + '　手机尾号：' + String(b.phone).slice(-4) + '<br>金额：¥' + b.price + '（到店支付）<br><span class="v-id">订单号 ' + b.id + '</span></div>'
+    + '<div class="v-tip">到店出示此凭证即可，请提前 10 分钟到场</div>';
+  v.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function hideVoucher(){ document.getElementById('voucher').style.display = 'none'; }
+
+function loadVenue(){
+  return fetch('/api/venues/'+encodeURIComponent(venueId)).then(function(r){return r.json();}).then(function(d){
+    if(!d.venue){document.getElementById('vname').textContent='场馆不存在';return;}
+    venue = d.venue; courts = d.courts || [];
+    document.getElementById('vname').textContent = '🏸 ' + venue.name;
+    document.getElementById('vsub').textContent = (venue.address||'') + (venue.phone ? '　📞 '+venue.phone : '') + '　营业 '+venue.openHour+':00–'+venue.closeHour+':00';
+    var sel = document.getElementById('court');
+    sel.innerHTML = courts.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('');
+    loadAvail();
+  });
+}
+
+function loadAvail(){
+  var date = document.getElementById('date').value;
+  var courtId = document.getElementById('court').value;
+  if(!date || !courtId) return;
+  fetch('/api/venues/'+encodeURIComponent(venueId)+'/availability?date='+encodeURIComponent(date))
+    .then(function(r){return r.json();})
+    .then(function(d){
+      slots = d.slots || [];
+      var court = null;
+      d.courts.forEach(function(c){ if(c.id===courtId) court=c; });
+      var booked = court ? court.booked : [];
+      var price = d.pricePerSlot;
+      var box = document.getElementById('slots');
+      box.innerHTML = slots.map(function(s){
+        var isBooked = booked.indexOf(s.index) >= 0;
+        return '<div class="slot'+(isBooked?' booked':'')+(s.expired?' expired':'')+'" data-i="'+s.index+'">'+s.label+'<small>'+(s.expired?'已过':('¥'+price))+'</small></div>';
+      }).join('') || '<p style="color:#94a3b8;font-size:13px">当日无可预订时段</p>';
+      box.querySelectorAll('.slot:not(.booked):not(.expired)').forEach(function(el){
+        el.addEventListener('click', function(){
+          box.querySelectorAll('.slot').forEach(function(x){x.classList.remove('sel');});
+          el.classList.add('sel');
+          selected = parseInt(el.getAttribute('data-i'), 10);
+          hideVoucher();
+          var s = slots.filter(function(x){return x.index===selected;})[0];
+          document.getElementById('slotInfo').textContent = '已选：'+document.getElementById('date').value+' '+document.getElementById('court').options[document.getElementById('court').selectedIndex].text+' '+s.label+'，¥'+price+'（到店支付）';
+          document.getElementById('formPanel').style.display = 'block';
+          showMsg('', true); document.getElementById('msg').className='msg';
+        });
+      });
+      selected = null;
+      document.getElementById('formPanel').style.display = 'none';
+    });
+}
+
+document.getElementById('date').addEventListener('change', loadAvail);
+document.getElementById('court').addEventListener('change', loadAvail);
+
+document.getElementById('bookBtn').addEventListener('click', function(){
+  var name = document.getElementById('name').value.trim();
+  var phone = document.getElementById('phone').value.trim();
+  var courtId = document.getElementById('court').value;
+  var date = document.getElementById('date').value;
+  if(selected === null){ showMsg('请先选择一个时段', false); return; }
+  fetch('/api/bookings', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({venueId:venueId, courtId:courtId, date:date, slotIndex:selected, name:name, phone:phone})})
+    .then(function(r){return r.json().then(function(d){return {status:r.status, d:d};});})
+    .then(function(res){
+      if(res.status === 200){ showMsg('✅ '+res.d.note, true); renderVoucher(res.d.booking, venue && venue.name); loadAvail(); }
+      else { showMsg('❌ '+(res.d.error||'预订失败'), false); hideVoucher(); }
+    })
+    .catch(function(){ showMsg('❌ 网络错误，请重试', false); });
+});
+
+document.getElementById('qbtn').addEventListener('click', function(){
+  var phone = document.getElementById('qphone').value.trim();
+  fetch('/api/bookings/lookup', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({phone:phone})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      var box = document.getElementById('orders');
+      if(!d.bookings || !d.bookings.length){ box.innerHTML = '<p style="color:#94a3b8;font-size:13px;margin-top:10px">没有找到相关预约</p>'; return; }
+      myOrders = d.bookings;
+      box.innerHTML = d.bookings.map(function(b){
+        var canCancel = b.status === 'pending' || b.status === 'confirmed';
+        var showV = b.status !== 'cancelled' && b.status !== 'expired';
+        return '<div class="order"><span class="st '+b.status+'">'+({pending:'待到店',confirmed:'已确认',checked_in:'已到店',cancelled:'已取消',expired:'已过期'}[b.status]||b.status)+'</span>'
+          + esc(b.venueName)+' · '+esc(b.courtName)+'<br>'
+          + b.date+' '+b.label+' · ¥'+b.price+'<br>'
+          + '<span style="color:#94a3b8;font-size:12px">订单 '+b.id+'</span>'
+          + (showV ? ' <button class="ghost" style="width:auto;padding:4px 10px;margin:4px 4px 0 0;font-size:12px" onclick="showMyVoucher(\''+b.id+'\')">查看凭证</button>' : '')
+          + (canCancel ? ' <button class="ghost" style="width:auto;padding:4px 10px;margin:4px 0 0;font-size:12px" onclick="cancelOrder(\''+b.id+'\')">取消预约</button>' : '')
+          + '</div>';
+      }).join('');
+    });
+});
+var myOrders = [];
+window.showMyVoucher = function(id){
+  var b = myOrders.filter(function(x){return x.id===id;})[0];
+  if(b) renderVoucher(b, b.venueName);
+};
+
+function cancelOrder(id){
+  var phone = document.getElementById('qphone').value.trim();
+  fetch('/api/bookings/'+encodeURIComponent(id)+'/cancel', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({phone:phone})})
+    .then(function(r){return r.json().then(function(d){return {status:r.status, d:d};});})
+    .then(function(res){
+      alert(res.status===200 ? '✅ '+res.d.note : '❌ '+(res.d.error||'取消失败'));
+      hideVoucher();
+      document.getElementById('qbtn').click();
+      loadAvail();
+    });
+}
+
+loadVenue();
+</script>
+</body>
+</html>
