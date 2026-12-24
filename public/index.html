@@ -40,7 +40,7 @@
   <div id="venues"></div>
   <footer>预约成功后凭订单凭证到店 · 如需取消可在预订页用手机号自助取消<br>场馆入驻 / 合作请联系平台方</footer>
 <script>
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 fetch('/api/venues').then(r=>r.json()).then(data=>{
   var el=document.getElementById('venues');
   if(!data.venues||!data.venues.length){document.getElementById('tip').textContent='暂无入驻场馆';return;}

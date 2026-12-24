@@ -8,6 +8,16 @@
 
 **在线演示**：<http://172.197.248.131/badminton/> · 场馆后台 <http://172.197.248.131/badminton/panel>（演示账号 `feiyu / feiyu123`）
 
+## 界面预览
+
+![场馆列表首页](screenshot-index.png)
+
+![顾客预订页：选择日期、场地与时段](screenshot-book.png)
+
+![场馆管理后台：预订单流转与 CSV 对账导出](screenshot-panel.png)
+
+详细演示动线与功能说明见 [DEMO.md](./DEMO.md)。
+
 ## 商业模式（合规设计）
 
 - **顾客**：打开链接选场馆 → 选日期/场地/时段 → 填姓名+手机号下单，**到店支付**。
