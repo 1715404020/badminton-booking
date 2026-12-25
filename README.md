@@ -4,17 +4,15 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node](https://img.shields.io/badge/node-18%20%7C%2020%20%7C%2022-brightgreen)](https://nodejs.org)
 
-多场馆羽毛球场地在线预约（MVP 骨架）。零依赖 Node.js 18+，单进程，JSON 文件存储。
+多场馆羽毛球场地在线预约 SaaS 系统：顾客在线选场预订、场馆端看板与对账、平台端多场馆管理。零外部依赖 Node.js 18+，单进程原子写存储，内置并发互斥锁与时间快照防双订。
 
 **在线演示**：<http://172.197.248.131/badminton/> · 场馆后台 <http://172.197.248.131/badminton/panel>（演示账号 `feiyu / feiyu123`）
 
 ## 界面预览
 
-![场馆列表首页](screenshot-index.png)
-
-![顾客预订页：选择日期、场地与时段](screenshot-book.png)
-
-![场馆管理后台：预订单流转与 CSV 对账导出](screenshot-panel.png)
+| 场馆列表首页 | 顾客预订页（选日期 / 场地 / 时段） | 场馆后台（订单流转与 CSV 对账） |
+|---|---|---|
+| ![场馆列表首页](screenshot-index.png) | ![顾客预订页：选择日期、场地与时段](screenshot-book.png) | ![场馆管理后台：预订单流转与 CSV 对账导出](screenshot-panel.png) |
 
 详细演示动线与功能说明见 [DEMO.md](./DEMO.md)。
 
@@ -45,8 +43,12 @@ BB_PORT=8791 BB_ADMIN_USER=admin BB_ADMIN_PASS=你的密码 BB_TENANT_USER=tenan
 ## 运行测试
 
 ```bash
-node test/smoke-test.js
+npm test          # 运行全部测试：22 项单元测试 + 132 项接口断言
 ```
+
+也可单独运行接口冒烟测试 `node test/smoke-test.js`。测试覆盖防双订、时段粒度变更与重叠子时段保护、并发签到状态机、多场馆与权限边界、改密撤销会话、CSV 导出防公式注入、全部页面内联脚本语法校验等。
+
+GitHub Actions CI 在 Node.js 18 / 20 / 22 三个版本上自动运行全量测试。
 
 ## 时段快照与防双订
 
@@ -121,7 +123,7 @@ node seed-demo.js --fresh              # 先删同名演示场馆再重建
 
 ## 部署建议
 
-1. **商业策略（2026-12-10 定）**：主攻线上宣传，**冷启动期场馆入驻全免费**（功能不阉割），攒 5–10 家真实场馆与订单数据；达到转收费条件后新场馆按月收 ¥99–299/月，免费期老场馆给过渡优惠。详见 `../线上宣传方案-羽毛球预约.md`。
+1. **商业模式**：不抽成、不碰资金流水。可按场馆订阅收费（如 ¥99–299/月）或提供一次性私有化部署服务；冷启动期也可免费邀请场馆入驻积累真实案例。
 2. 正式上线：域名 + ICP 备案（阿里云/腾讯云，个人可备案），nginx 反代到 8791，HTTPS；微信内打开体验才稳（裸 IP 仅适合临时演示）。
 3. 收费模式：按场馆每月订阅（如 ¥99–299/月）或一次性部署费，**不抽成不碰资金流水**。
 
@@ -133,18 +135,13 @@ node seed-demo.js --fresh              # 先删同名演示场馆再重建
 - 包场/多时段连订、会员储值卡（储值仍为线下充值）
 - 短信提醒（需对接短信服务商，走场馆自己的账号）
 
-## 线上部署记录（2026-12-10，Azure VM）
+## 在线演示环境与部署参考
 
-- **演示地址**（公网可访问）：`http://172.197.248.131/badminton/`
-  - 平台端：`/badminton/admin`（演示 admin，密码见下）
-  - 场馆端：`/badminton/panel`（测试场馆账号 `badminton` / 见 VM `.env`）
-  - 顾客端：`/badminton/book?venue=default`
-  - 商户演示场馆账号（种子数据，可自由重建）：`feiyu / feiyu123`、`yulin / yulin123`
-- **架构**：nginx 80 端口按路径前缀 `/badminton/` 反代到本机 `127.0.0.1:8791`（sub_filter 自动改写绝对路径），**不新开端口、不动 NSG、ACS（AI 客服）完全不受影响**。
-- **进程管理**：`systemd` 服务 `badminton-booking`（开机自启，`Restart=on-failure`），工作目录 `/opt/badminton-booking`，环境变量 `/opt/badminton-booking/.env`（含 BB_ADMIN_PASS 等，权限 600）。
-- **演示数据**：`seed-demo.js` 写入 2 家演示场馆 + 跨 3 天示例订单（飞羽/羽林）。重建：`cd /opt/badminton-booking && node seed-demo.js --fresh`。
-- **更新代码流程**：本地改代码 → 打包上传覆盖 `/opt/badminton-booking` → `systemctl restart badminton-booking` → 验证 `curl http://127.0.0.1/badminton/health`。
-- **注意事项**：
-  1. `/badminton/` 是裸 IP + HTTP，适合内部演示，正式用须域名 + ICP 备案 + HTTPS。
-  2. `sites-available/acs` 中 badminton 块的备份在 `/root/acs.backup.badminton` / `/root/acs.bak.beforebadminton`。
-  3. 改 nginx 配置后必须先 `nginx -t` 再 `systemctl reload nginx`，失败即回滚（ACS 备份就在上述路径）。
+- **在线入口**：<http://172.197.248.131/badminton/>
+  - 顾客端：`/badminton/` 或 `/badminton/book?venue=demo_feiyu`
+  - 场馆端：`/badminton/panel`（公开演示账号 `feiyu / feiyu123`、`yulin / yulin123`）
+  - 平台端：`/badminton/admin`（管理员密码仅保存在部署服务器环境变量中，不在仓库公开）
+- **演示数据**：`seed-demo.js` 写入 2 家演示场馆 + 跨 3 天示例订单（飞羽/羽林）。重建：`node seed-demo.js --fresh`。
+- **反代架构参考**：nginx 80 端口按路径前缀 `/badminton/` 反代到本机 `127.0.0.1:8791`（sub_filter 自动改写绝对路径），无需额外开放端口。
+- **进程管理**：`systemd` 服务托管，配置 `Restart=on-failure` 与 `EnvironmentFile` 注入 `.env`（权限 600）。
+- **注意事项**：当前演示环境为 HTTP 裸 IP，仅适合体验；正式商用请绑定域名、完成 ICP 备案并启用 HTTPS。

@@ -1,7 +1,7 @@
 {
   "name": "badminton-booking",
-  "version": "0.1.0",
-  "description": "羽毛球场馆预约系统（多场馆 SaaS，MVP 骨架）",
+  "version": "1.0.0",
+  "description": "羽毛球场馆预约系统（多场馆 SaaS，防双订与时段快照，零依赖）",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
