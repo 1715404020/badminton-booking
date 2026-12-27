@@ -1,0 +1,98 @@
+<view class="container" style="padding-bottom: 160rpx;">
+
+  <!-- 场馆信息 -->
+  <view class="card" wx:if="{{venue}}">
+    <view class="venue-name">{{venue.name}}</view>
+    <view class="muted" wx:if="{{venue.address}}">📍 {{venue.address}}</view>
+    <view class="muted" wx:if="{{venue.phone}}">📞 {{venue.phone}}</view>
+  </view>
+
+  <!-- 日期选择 -->
+  <view class="card">
+    <view class="sec-title">选择日期</view>
+    <scroll-view scroll-x class="date-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="date-row">
+        <view class="date-chip {{item.selected ? 'active' : ''}}"
+              wx:for="{{dateChips}}" wx:key="date"
+              data-date="{{item.date}}" bindtap="pickDate">
+          <view class="d-label">{{item.label}}</view>
+          <view class="d-sub">{{item.sub}}</view>
+        </view>
+        <picker mode="date" start="{{minDate}}" end="{{maxDate}}" value="{{date}}" bindchange="onDatePickerChange">
+          <view class="date-chip other">
+            <view class="d-label">📅</view>
+            <view class="d-sub">更多</view>
+          </view>
+        </picker>
+      </view>
+    </scroll-view>
+    <view class="muted date-hint">已选：{{date}}</view>
+  </view>
+
+  <!-- 场地 -->
+  <view class="card" wx:if="{{courts.length > 0}}">
+    <view class="sec-title">选择场地</view>
+    <scroll-view scroll-x class="date-scroll" enhanced show-scrollbar="{{false}}">
+      <view class="date-row">
+        <view class="court-chip {{item.id === selectedCourt ? 'active' : ''}}"
+              wx:for="{{courts}}" wx:key="id"
+              data-id="{{item.id}}" bindtap="pickCourt">
+          {{item.name}}
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 时段 -->
+  <view class="card">
+    <view class="sec-title">选择时段</view>
+    <view wx:if="{{loading}}" class="loading-box">正在加载时段…</view>
+    <view wx:elif="{{error}}" class="error-box">
+      <view>{{error}}</view>
+      <view class="retry" bindtap="loadAvailability">点击重试</view>
+    </view>
+    <view wx:else class="slot-grid">
+      <view class="slot {{item.state}}" wx:for="{{slotViews}}" wx:key="index"
+            data-index="{{item.index}}" bindtap="pickSlot">
+        <view class="s-time">{{item.label}}</view>
+        <view class="s-state" wx:if="{{item.state === 'booked'}}">已订</view>
+        <view class="s-state" wx:elif="{{item.state === 'expired'}}">已过</view>
+        <view class="s-state" wx:elif="{{item.state === 'selected'}}">已选</view>
+      </view>
+    </view>
+    <view class="legend muted">
+      <text class="dot free"></text>可订
+      <text class="dot sel"></text>已选
+      <text class="dot booked"></text>已订
+      <text class="dot expired"></text>已过
+    </view>
+  </view>
+
+  <!-- 联系人 -->
+  <view class="card">
+    <view class="sec-title">联系人信息</view>
+    <view class="form-row">
+      <text class="form-label">姓名</text>
+      <input class="form-input" placeholder="怎么称呼您" value="{{name}}" bindinput="onNameInput" maxlength="20" />
+    </view>
+    <view class="form-row">
+      <text class="form-label">手机号</text>
+      <input class="form-input" type="number" placeholder="11 位手机号，用于到店核验" value="{{phone}}" bindinput="onPhoneInput" maxlength="11" />
+    </view>
+    <view class="muted form-tip">预约免费，到店支付；同一手机号每天最多 3 单</view>
+  </view>
+</view>
+
+<!-- 底部提交栏 -->
+<view class="submit-bar">
+  <view class="submit-info" wx:if="{{selectedSlot}}">
+    <view class="submit-slot">{{selectedSlot.label}}</view>
+    <view class="submit-price">¥{{price}}<text class="muted"> / 时段</text></view>
+  </view>
+  <view class="submit-info" wx:else>
+    <view class="muted">请先选择时段</view>
+  </view>
+  <view class="btn-primary {{canSubmit ? '' : 'disabled'}}" bindtap="submit">
+    {{submitting ? '提交中…' : '确认预约'}}
+  </view>
+</view>

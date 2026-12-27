@@ -1,0 +1,30 @@
+<view class="container">
+  <view wx:if="{{loading}}" class="loading-box">正在加载场馆…</view>
+
+  <view wx:elif="{{error}}" class="error-box">
+    <view>{{error}}</view>
+    <view class="retry" bindtap="loadVenues">点击重试</view>
+  </view>
+
+  <block wx:else>
+    <view wx:if="{{venues.length === 0}}" class="loading-box">暂无入驻场馆</view>
+
+    <view class="card venue-card" wx:for="{{venues}}" wx:key="id"
+          data-id="{{item.id}}" bindtap="goBook">
+      <view class="venue-top">
+        <text class="venue-name">{{item.name}}</text>
+        <text class="venue-price">¥{{item.pricePerSlot}}<text class="muted"> / 时段</text></text>
+      </view>
+      <view class="venue-badges">
+        <text class="badge">🏟️ {{item.courtCount}} 片场地</text>
+        <text class="badge">🕘 {{item.openHour}}:00 – {{item.closeHour}}:00</text>
+        <text class="badge">⏱️ 每 {{item.slotMinutes}} 分钟</text>
+      </view>
+      <view wx:if="{{item.address}}" class="venue-meta">📍 {{item.address}}</view>
+      <view wx:if="{{item.phone}}" class="venue-meta">📞 {{item.phone}}</view>
+      <view class="venue-go">进入预订 →</view>
+    </view>
+
+    <view class="tip muted">预约成功后凭手机号到店支付 · 可在「我的预约」中取消</view>
+  </block>
+</view>

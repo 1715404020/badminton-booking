@@ -1,0 +1,108 @@
+.sec-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #16281f;
+  margin-bottom: 20rpx;
+}
+
+.lookup-row {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.lookup-input {
+  flex: 1;
+  background: #f2f5f3;
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+  font-size: 28rpx;
+}
+
+.lookup-btn {
+  background: #0e5c3f;
+  color: #ffffff;
+  border-radius: 16rpx;
+  padding: 20rpx 40rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.lookup-tip {
+  margin-top: 16rpx;
+}
+
+.empty-box {
+  text-align: center;
+  color: #8a938f;
+  padding: 100rpx 0 60rpx;
+}
+
+.empty-icon {
+  font-size: 72rpx;
+  margin-bottom: 20rpx;
+}
+
+.empty-go {
+  color: #0e5c3f;
+  font-weight: 600;
+  margin-top: 20rpx;
+}
+
+.booking-card {
+  position: relative;
+}
+
+.b-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10rpx;
+}
+
+.b-court {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #16281f;
+}
+
+.b-status {
+  font-size: 22rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+}
+
+.st-pending { background: #fff7e6; color: #d46b08; }
+.st-confirmed { background: #e8f3ee; color: #0e5c3f; }
+.st-checked { background: #e6f4ff; color: #1677ff; }
+.st-cancelled { background: #f5f5f5; color: #8a938f; }
+.st-expired { background: #f5f5f5; color: #8a938f; }
+
+.b-venue {
+  margin-bottom: 10rpx;
+}
+
+.b-time,
+.b-price {
+  font-size: 26rpx;
+  color: #3a463f;
+  margin-top: 6rpx;
+}
+
+.b-actions {
+  margin-top: 20rpx;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.b-cancel {
+  border: 2rpx solid #d4380d;
+  color: #d4380d;
+  border-radius: 32rpx;
+  padding: 10rpx 32rpx;
+  font-size: 24rpx;
+}
+
+.b-note {
+  margin-top: 16rpx;
+}

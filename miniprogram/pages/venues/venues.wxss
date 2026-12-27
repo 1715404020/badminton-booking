@@ -1,0 +1,44 @@
+.venue-card {
+  position: relative;
+}
+
+.venue-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 16rpx;
+}
+
+.venue-name {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #16281f;
+}
+
+.venue-price {
+  color: #d4380d;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.venue-badges {
+  margin-bottom: 12rpx;
+}
+
+.venue-meta {
+  color: #5c6b64;
+  font-size: 24rpx;
+  margin-top: 6rpx;
+}
+
+.venue-go {
+  margin-top: 18rpx;
+  color: #0e5c3f;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.tip {
+  text-align: center;
+  margin-top: 8rpx;
+}

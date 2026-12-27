@@ -1,0 +1,25 @@
+{
+  "pages": [
+    "pages/venues/venues",
+    "pages/book/book",
+    "pages/my/my"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#0e5c3f",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "羽毛球预约",
+    "backgroundColor": "#f2f5f3"
+  },
+  "tabBar": {
+    "color": "#8a938f",
+    "selectedColor": "#0e5c3f",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/venues/venues", "text": "订场地" },
+      { "pagePath": "pages/my/my", "text": "我的预约" }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2"
+}
