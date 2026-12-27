@@ -16,7 +16,9 @@
 
 微信小程序端（微信开发者工具模拟器实测）：
 
-![微信小程序端：订场地](docs/miniprogram-simulator.png)
+| 订场地 | 预订（选日期 / 场地 / 时段） | 我的预约 |
+|---|---|---|
+| ![小程序：订场地](docs/miniprogram-simulator.png) | ![小程序：预订](docs/miniprogram-book.png) | ![小程序：我的预约](docs/miniprogram-my.png) |
 
 详细演示动线与功能说明见 [DEMO.md](./DEMO.md)。
 
