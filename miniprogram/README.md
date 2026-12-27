@@ -13,11 +13,13 @@
 ## 在微信开发者工具中运行
 
 1. 打开微信开发者工具 → 导入项目 → 选择本 `miniprogram` 目录
-2. AppID 选择「测试号」即可（项目已配置 `touristappid`，无需注册）
+2. AppID 已写入 `project.config.json`（测试号 `wxf49ae6c15a22797d`），直接导入即可
 3. 详情 → 本地设置 → 确认勾选「不校验合法域名…」（项目 `project.config.json` 已设 `urlCheck: false`）
 4. 编译后即可在模拟器操作；点「预览」扫码可在真机体验（开发版默认不校验域名）
 
-API 地址在 `config.js` 中配置，当前指向演示服务器 HTTPS 地址。
+API 地址在 `config.js` 中配置，当前指向演示服务器 HTTPS 地址 `https://172.197.248.131.sslip.io/badminton`。
+
+> 已实测：模拟器编译通过，`GET /badminton/api/venues` 返回 200，页面正常渲染场馆列表（截图见仓库根目录 `docs/miniprogram-simulator.png`）。
 
 ## 目录结构
 

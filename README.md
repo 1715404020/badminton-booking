@@ -14,6 +14,10 @@
 |---|---|---|
 | ![场馆列表首页](screenshot-index.png) | ![顾客预订页：选择日期、场地与时段](screenshot-book.png) | ![场馆管理后台：预订单流转与 CSV 对账导出](screenshot-panel.png) |
 
+微信小程序端（微信开发者工具模拟器实测）：
+
+![微信小程序端：订场地](docs/miniprogram-simulator.png)
+
 详细演示动线与功能说明见 [DEMO.md](./DEMO.md)。
 
 ## 微信小程序端
@@ -22,7 +26,8 @@
 
 - 场馆列表 → 选日期/场地/时段 → 姓名手机号下单（到店支付），409 冲突自动提示
 - 我的预约：手机号免注册查询、状态标签、一键取消
-- 在微信开发者工具中以「测试号」导入即可运行，无需注册 AppID
+- 在微信开发者工具中导入即可运行（测试号 AppID 已写入 `project.config.json`）
+- API 走 HTTPS：`https://172.197.248.131.sslip.io/badminton`（Let's Encrypt 证书，nginx 443 反代）
 
 运行方式与上线清单见 [miniprogram/README.md](./miniprogram/README.md)。
 
@@ -139,7 +144,7 @@ node seed-demo.js --fresh              # 先删同名演示场馆再重建
 
 ## 路线图（未实现，按需迭代）
 
-- 微信小程序 / 公众号入口（比 H5 更像"产品"）
+- 公众号入口（比 H5 更像"产品"）
 - 到店扫码核销（老板扫顾客订单二维码签到）
 - 营业日历（节假日调价、休息日关场）
 - 包场/多时段连订、会员储值卡（储值仍为线下充值）
